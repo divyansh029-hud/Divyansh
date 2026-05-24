@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DIVYANSH-AI — Gesture Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent: #7cffc4;
+  --accent2: #ff6bca;
+  --accent3: #6bb5ff;
+  --bg: #03020a;
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --mode-color: var(--accent);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: 'DM Mono', monospace;
+  color: #fff;
+  touch-action: none;
+}
+
+/* ── GRAIN OVERLAY ── */
+#grain {
+  position: fixed; inset: 0; z-index: 999; pointer-events: none;
+  opacity: 0.025;
+}
+
+/* ── TOP STRIPE ── */
+#topStripe {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 200;
+  background: var(--mode-color);
+  transition: background 0.6s ease;
+  box-shadow: 0 0 12px var(--mode-color);
+}
+
+/* ── SPLASH ── */
+#splash {
+  position: fixed; inset: 0; z-index: 500;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 18px;
+  transition: opacity 0.8s ease;
+}
+#splash.hidden { opacity: 0; pointer-events: none; }
+
+.splash-rings {
+  position: relative; width: 180px; height: 180px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 8px;
+}
+.ring {
+  position: absolute; border-radius: 50%;
+  border: 1.5px solid;
+  animation: pulse-ring 2.4s ease-in-out infinite;
+}
+.ring:nth-child(1) { width: 80px; height: 80px; border-color: var(--accent); animation-delay: 0s; }
+.ring:nth-child(2) { width: 120px; height: 120px; border-color: var(--accent3); animation-delay: 0.5s; }
+.ring:nth-child(3) { width: 165px; height: 165px; border-color: var(--accent2); animation-delay: 1s; }
+.ring-center {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle, var(--accent) 0%, var(--accent3) 100%);
+  box-shadow: 0 0 24px var(--accent);
+  z-index: 1;
+  animation: center-pulse 2s ease-in-out infinite;
+}
+@keyframes pulse-ring {
+  0%, 100% { opacity: 0.15; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.06); }
+}
+@keyframes center-pulse {
+  0%, 100% { box-shadow: 0 0 24px var(--accent); }
+  50% { box-shadow: 0 0 48px var(--accent), 0 0 80px var(--accent3); }
+}
+
+/* ── LIQUID GLASS 3D LOGO WRAPPER ── */
+.splash-logo-wrap {
+  position: relative;
+  display: inline-block;
+  padding: 18px 36px;
+  border-radius: 24px;
+  /* Liquid glass card */
+  background: rgba(255,255,255,0.03);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  /* Glass border gradient */
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,0.12),
+    inset 0 -1px 1px rgba(0,0,0,0.3),
+    0 8px 32px rgba(0,0,0,0.5),
+    0 2px 8px rgba(124,255,196,0.08),
+    0 0 0 1px rgba(255,255,255,0.06);
+  animation: glass-float 4s ease-in-out infinite;
+}
+/* Glass border shimmer */
+.splash-logo-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 24px;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(124,255,196,0.6) 0%,
+    rgba(255,255,255,0.15) 25%,
+    rgba(107,181,255,0.5) 50%,
+    rgba(255,255,255,0.08) 75%,
+    rgba(255,107,202,0.5) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: border-spin 4s ease-in-out infinite;
+}
+/* Inner shine top reflection */
+.splash-logo-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 10%; right: 10%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+  border-radius: 100%;
+  pointer-events: none;
+}
+@keyframes glass-float {
+  0%,100% { transform: perspective(800px) rotateX(0deg) rotateY(0deg) translateY(0px); }
+  33%      { transform: perspective(800px) rotateX(4deg) rotateY(-5deg) translateY(-6px); }
+  66%      { transform: perspective(800px) rotateX(-3deg) rotateY(5deg) translateY(-3px); }
+}
+@keyframes border-spin {
+  0%   { background-position: 0% 50%; opacity: 0.8; }
+  50%  { opacity: 1; }
+  100% { background-position: 100% 50%; opacity: 0.8; }
+}
+
+.splash-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.4rem, 9vw, 5rem);
+  letter-spacing: 4px;
+  line-height: 1;
+  position: relative;
+  display: block;
+  /* Chrome/Safari gradient text */
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    #7cffc4 20%,
+    #ffffff 40%,
+    #6bb5ff 60%,
+    #ffffff 75%,
+    #ff6bca 90%,
+    #ffffff 100%
+  );
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer-text 3s ease-in-out infinite;
+  /* 3D depth drop shadow */
+  filter: drop-shadow(0 2px 12px rgba(124,255,196,0.35))
+          drop-shadow(0 4px 24px rgba(107,181,255,0.2))
+          drop-shadow(0 1px 0px rgba(255,255,255,0.8));
+}
+@keyframes shimmer-text {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.splash-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+}
+.pills {
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+  margin: 8px 0;
+}
+.pill {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 100px;
+  padding: 6px 16px;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  color: rgba(255,255,255,0.6);
+  backdrop-filter: blur(8px);
+  animation: pill-in 0.6s ease both;
+}
+.pill:nth-child(1) { animation-delay: 0.2s; }
+.pill:nth-child(2) { animation-delay: 0.4s; }
+.pill:nth-child(3) { animation-delay: 0.6s; }
+@keyframes pill-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#enterBtn {
+  margin-top: 10px;
+  background: transparent;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  padding: 14px 40px;
+  border-radius: 100px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 20px rgba(124,255,196,0.2), inset 0 0 20px rgba(124,255,196,0.03);
+}
+#enterBtn:hover {
+  background: rgba(124,255,196,0.08);
+  box-shadow: 0 0 40px rgba(124,255,196,0.4), inset 0 0 30px rgba(124,255,196,0.06);
+  transform: translateY(-1px);
+}
+#enterBtn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, transparent 40%, rgba(124,255,196,0.06) 100%);
+}
+.splash-note {
+  font-size: 0.62rem;
+  color: rgba(255,255,255,0.22);
+  letter-spacing: 0.08em;
+}
+
+/* ── LAYERS ── */
+video, canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: block;
+}
+video {
+  z-index: 1;
+  transform: scaleX(-1);
+  filter: brightness(0.22) saturate(0.6);
+  object-fit: cover;
+}
+#bgCanvas  { z-index: 2; pointer-events: none; }
+#fxCanvas  { z-index: 3; pointer-events: none; }
+#drawCanvas{ z-index: 4; pointer-events: none; }
+
+/* ── TOP BAR ── */
+#topBar {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+  z-index: 100;
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(3,2,10,0.55);
+  border: 1px solid var(--glass-border);
+  border-radius: 100px;
+  padding: 6px 10px 6px 16px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  white-space: nowrap;
+  max-width: calc(100vw - 20px);
+}
+.brand {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 0.9rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent3));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+.beta-badge {
+  font-size: 0.5rem; letter-spacing: 0.12em;
+  background: rgba(124,255,196,0.12);
+  border: 1px solid rgba(124,255,196,0.3);
+  color: var(--accent);
+  padding: 2px 6px; border-radius: 4px;
+  text-transform: uppercase;
+}
+.mode-switcher {
+  display: flex; gap: 3px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 100px; padding: 3px;
+}
+.mode-btn {
+  border: none; background: transparent;
+  color: rgba(255,255,255,0.4);
+  font-size: 0.7rem; padding: 5px 12px;
+  border-radius: 100px; cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.mode-btn.active {
+  background: rgba(255,255,255,0.08);
+  color: var(--mode-color);
+  box-shadow: 0 0 12px rgba(0,0,0,0.3);
+}
+.chip {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 100px;
+  padding: 4px 10px;
+  font-size: 0.62rem;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.06em;
+}
+.chip span { color: #fff; }
+
+/* ── BOTTOM HUD ── */
+#bottomHud {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  z-index: 100;
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(3,2,10,0.6);
+  border: 1px solid var(--glass-border);
+  border-radius: 100px;
+  padding: 8px 20px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  min-width: 180px; justify-content: center;
+  transition: border-color 0.4s;
+}
+.hud-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--mode-color);
+  box-shadow: 0 0 8px var(--mode-color);
+  animation: blink 1.5s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+#gestureLabel {
+  font-size: 0.72rem; letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.7);
+}
+
+/* ── HELP PANEL ── */
+#helpPanel {
+  position: fixed; bottom: 70px; right: 14px;
+  z-index: 100;
+  background: rgba(3,2,10,0.7);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.6rem;
+  line-height: 1.8;
+  color: rgba(255,255,255,0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  max-width: 175px;
+}
+#helpPanel strong {
+  color: var(--mode-color);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.65rem;
+}
+
+/* ── SHAKE RING ── */
+#shakeRing {
+  position: fixed; bottom: 70px; right: 14px;
+  z-index: 101; display: none;
+}
+#shakeRing svg { transform: rotate(-90deg); }
+
+/* ── CLEAR BTN ── */
+#clearBtn {
+  position: fixed; bottom: 18px; right: 14px;
+  z-index: 101; display: none;
+  background: rgba(255,107,202,0.12);
+  border: 1px solid rgba(255,107,202,0.3);
+  color: var(--accent2);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem; letter-spacing: 0.08em;
+  padding: 8px 14px; border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+#clearBtn:hover {
+  background: rgba(255,107,202,0.22);
+  box-shadow: 0 0 16px rgba(255,107,202,0.3);
+}
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 300;
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  pointer-events: none;
+  opacity: 0;
+  text-align: center;
+  text-shadow: 0 0 40px currentColor;
+  transition: opacity 0.15s;
+}
+#toast.show { opacity: 1; }
+
+/* ── LOADING ── */
+#loadingMsg {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  z-index: 400;
+  font-size: 0.75rem; letter-spacing: 0.15em;
+  color: rgba(255,255,255,0.4);
+  display: none;
+}
+
+/* ── COPYRIGHT ── */
+#copyright {
+  position: fixed; bottom: 6px; left: 10px;
+  z-index: 100; font-size: 0.52rem;
+  color: rgba(255,255,255,0.18);
+  letter-spacing: 0.05em;
+}
+#copyright a { color: rgba(255,255,255,0.28); text-decoration: none; }
+#copyright a:hover { color: var(--accent); }
+
+@media (max-width: 600px) {
+  #topBar { padding: 5px 8px 5px 12px; gap: 6px; }
+  .brand { font-size: 0.8rem; }
+  .mode-btn { padding: 4px 8px; font-size: 0.62rem; }
+  .chip { display: none; }
+  #helpPanel { display: none; }
+  .splash-logo { font-size: clamp(2.5rem, 12vw, 4rem); }
+}
+</style>
+</head>
+<body>
+
+<!-- Grain -->
+<svg id="grain" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="4" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#noise)"/>
+</svg>
+
+<!-- Top Stripe -->
+<div id="topStripe"></div>
+
+<!-- Splash -->
+<div id="splash">
+  <div class="splash-rings">
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <div class="ring-center"></div>
+  </div>
+  <div class="splash-logo-wrap">
+    <div class="splash-logo">DIVYANSH-AI</div>
+  </div>
+  <div class="splash-sub">Gesture Intelligence Platform</div>
+  <div class="pills">
+    <div class="pill">⚡ Real-time Tracking</div>
+    <div class="pill">✦ Gesture Physics</div>
+    <div class="pill">✏ Air Drawing</div>
+  </div>
+  <button id="enterBtn">ENTER EXPERIENCE</button>
+  <div class="splash-note">Camera access required</div>
+</div>
+
+<!-- Video + Canvases -->
+<video id="vid" autoplay muted playsinline></video>
+<canvas id="bgCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+<canvas id="drawCanvas"></canvas>
+
+<!-- Top Bar -->
+<div id="topBar">
+  <span class="brand">DIVYANSH-AI</span>
+  <span class="beta-badge">Beta</span>
+  <div class="mode-switcher">
+    <button class="mode-btn active" data-mode="play">▶ Play</button>
+    <button class="mode-btn" data-mode="shapes">♥ Shapes</button>
+    <button class="mode-btn" data-mode="write">✏ Write</button>
+  </div>
+  <div class="chip">FPS <span id="fpsVal">--</span></div>
+  <div class="chip">✋ <span id="handCount">0</span></div>
+</div>
+
+<!-- Bottom HUD -->
+<div id="bottomHud">
+  <div class="hud-dot"></div>
+  <div id="gestureLabel">No hands detected</div>
+</div>
+
+<!-- Help Panel -->
+<div id="helpPanel" id="helpPanel">
+  <strong>▶ PLAY MODE</strong>
+  👌 Pinch → Zap burst<br>
+  ✌ Two hands → Lightning<br>
+  ↔ Spread hands → Mandala
+</div>
+
+<!-- Shake Ring (Write mode) -->
+<div id="shakeRing">
+  <svg width="60" height="60" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>
+    <circle id="shakeCircle" cx="30" cy="30" r="24" fill="none" stroke="var(--accent2)"
+      stroke-width="3" stroke-dasharray="150.8" stroke-dashoffset="150.8"
+      stroke-linecap="round" style="transition:stroke-dashoffset 0.1s"/>
+  </svg>
+</div>
+
+<!-- Clear Btn (Write mode) -->
+<button id="clearBtn">✕ Clear</button>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Loading -->
+<div id="loadingMsg">Initializing MediaPipe…</div>
+
+<!-- Copyright -->
+<div id="copyright">Created by Divyansh</div>
+
+<!-- MediaPipe via CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  Created by Divyansh
+// ═══════════════════════════════════════════════════════
+
+const $ = id => document.getElementById(id);
+let mode = 'play';
+let hands = null, camera = null;
+let results = null;
+let frameCount = 0, fps = 0, lastFpsTime = 0;
+let audioCtx = null;
+let toastTimer = null;
+let shakeAccel = { x: 0, y: 0, z: 0 };
+let shakeProgress = 0;
+let lastPinchState = [false, false];
+let lastShapeToast = '';
+let shapeToastCooldown = 0;
+let drawStrokes = [];
+let currentStroke = null;
+let isDrawing = false;
+let prevIndexPos = null;
+let writeFingerDown = false;
+
+const vid       = $('vid');
+const bgC       = $('bgCanvas');
+const fxC       = $('fxCanvas');
+const dwC       = $('drawCanvas');
+const bgCtx     = bgC.getContext('2d');
+const fxCtx     = fxC.getContext('2d');
+const dwCtx     = dwC.getContext('2d');
+const topStripe = $('topStripe');
+const hudLabel  = $('gestureLabel');
+const fpsEl     = $('fpsVal');
+const handCountEl = $('handCount');
+const toast     = $('toast');
+const helpPanel = $('helpPanel');
+const shakeRing = $('shakeRing');
+const clearBtn  = $('clearBtn');
+const shakeCircle = $('shakeCircle');
+
+// Mode colors
+const MODE_COLORS = { play: '#7cffc4', shapes: '#ff6bca', write: '#6bb5ff' };
+const MODE_HELP = {
+  play: '<strong>▶ PLAY MODE</strong>👌 Pinch → Zap burst<br>✌✌ Two hands → Lightning<br>↔ Spread hands → Mandala',
+  shapes: '<strong>♥ SHAPES MODE</strong>🤲 Palms close → Heart<br>✌ Peace sign → Peace ☮<br>✊✊ Both fists → Star Burst',
+  write: '<strong>✏ WRITE MODE</strong>☝ Index up → Draw<br>✊ Fist → Lift pen<br>🤙 Shake hand → Clear'
+};
+
+// Resize
+function resize() {
+  [bgC, fxC, dwC].forEach(c => {
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+  });
+}
+resize();
+window.addEventListener('resize', () => { resize(); redrawStrokes(); });
+
+// Mode switching
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const col = MODE_COLORS[mode];
+    document.documentElement.style.setProperty('--mode-color', col);
+    topStripe.style.background = col;
+    topStripe.style.boxShadow = `0 0 12px ${col}`;
+    helpPanel.innerHTML = MODE_HELP[mode];
+    shakeRing.style.display = mode === 'write' ? 'block' : 'none';
+    clearBtn.style.display  = mode === 'write' ? 'block' : 'none';
+    if (mode !== 'write') { dwCtx.clearRect(0,0,dwC.width,dwC.height); drawStrokes = []; }
+    shapeToastCooldown = 0;
+    lastShapeToast = '';
+  });
+});
+
+clearBtn.addEventListener('click', () => {
+  dwCtx.clearRect(0,0,dwC.width,dwC.height);
+  drawStrokes = [];
+});
+
+// ── AUDIO ──
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function zapSound() {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(800, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.start(); osc.stop(ctx.currentTime + 0.18);
+  } catch(e){}
+}
+function popSound(freq=440) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sine'; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq*1.5, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.start(); osc.stop(ctx.currentTime + 0.25);
+  } catch(e){}
+}
+let humOsc = null, humGain = null;
+function startHum() {
+  if (humOsc) return;
+  try {
+    const ctx = getAudio();
+    humOsc = ctx.createOscillator(); humGain = ctx.createGain();
+    humOsc.connect(humGain); humGain.connect(ctx.destination);
+    humOsc.type = 'sine'; humOsc.frequency.value = 120;
+    humGain.gain.setValueAtTime(0, ctx.currentTime);
+    humGain.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 0.3);
+    humOsc.start();
+  } catch(e){}
+}
+function stopHum() {
+  if (!humOsc) return;
+  try {
+    humGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+    humOsc.stop(audioCtx.currentTime + 0.3);
+  } catch(e){}
+  humOsc = null; humGain = null;
+}
+function setHumPitch(dist) {
+  if (!humOsc) return;
+  const f = 80 + dist * 3;
+  humOsc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.1);
+}
+
+// ── TOAST ──
+function showToast(text, color) {
+  clearTimeout(toastTimer);
+  toast.textContent = text;
+  toast.style.color = color || '#fff';
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1400);
+}
+
+// ── PARTICLES ──
+const particles = [];
+function spawnParticles(x, y, color, count=8) {
+  for (let i=0; i<count; i++) {
+    const ang = Math.random()*Math.PI*2;
+    const spd = 2 + Math.random()*5;
+    particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd,
+      life: 1, decay: 0.02+Math.random()*0.03, r: 2+Math.random()*3, color });
+  }
+}
+function updateParticles(ctx) {
+  for (let i=particles.length-1; i>=0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.12; p.life -= p.decay;
+    if (p.life <= 0) { particles.splice(i,1); continue; }
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r*p.life, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── RIPPLES ──
+const ripples = [];
+function spawnRipple(x, y, color) {
+  ripples.push({ x, y, r: 0, maxR: 80, life: 1, color });
+}
+function updateRipples(ctx) {
+  for (let i=ripples.length-1; i>=0; i--) {
+    const rp = ripples[i];
+    rp.r += 4; rp.life -= 0.03;
+    if (rp.life <= 0) { ripples.splice(i,1); continue; }
+    ctx.save();
+    ctx.globalAlpha = rp.life * 0.7;
+    ctx.strokeStyle = rp.color;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = rp.color; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ── MATRIX RAIN ──
+const matrixChars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ';
+const cols = [];
+function initMatrix() {
+  const n = Math.floor(bgC.width / 16);
+  cols.length = 0;
+  for (let i=0; i<n; i++) cols.push(Math.random()*bgC.height/14 | 0);
+}
+function drawMatrix() {
+  bgCtx.fillStyle = 'rgba(3,2,10,0.08)';
+  bgCtx.fillRect(0,0,bgC.width,bgC.height);
+  bgCtx.font = '13px DM Mono, monospace';
+  cols.forEach((y, i) => {
+    const ch = matrixChars[Math.random()*matrixChars.length|0];
+    const alpha = (mode==='play') ? 0.18 : (mode==='shapes') ? 0.12 : 0.08;
+    bgCtx.fillStyle = mode==='play' ? `rgba(124,255,196,${alpha})` :
+                      mode==='shapes' ? `rgba(255,107,202,${alpha})` :
+                                        `rgba(107,181,255,${alpha})`;
+    bgCtx.fillText(ch, i*16, y*14);
+    if (y*14 > bgC.height && Math.random()>0.975) cols[i]=0;
+    else cols[i]++;
+  });
+}
+initMatrix();
+window.addEventListener('resize', initMatrix);
+
+// ── HELPERS ──
+function lm(lmArr, idx) {
+  return { x: lmArr[idx].x * fxC.width, y: lmArr[idx].y * fxC.height };
+}
+function dist(a, b) { return Math.hypot(a.x-b.x, a.y-b.y); }
+function normDist(a, b) { return Math.hypot(a.x-b.x, a.y-b.y); } // on normalized 0-1
+
+// Finger spread (open-ness)
+function fingerSpread(lmArr) {
+  const tips = [4,8,12,16,20].map(i=>({x:lmArr[i].x,y:lmArr[i].y}));
+  let maxD = 0;
+  for (let i=0; i<tips.length; i++)
+    for (let j=i+1; j<tips.length; j++)
+      maxD = Math.max(maxD, normDist(tips[i],tips[j]));
+  return maxD;
+}
+
+// ── SKELETON ──
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],
+  [0,17]
+];
+function drawSkeleton(ctx, lmArr, hue, alpha=1) {
+  ctx.save();
+  HAND_CONNECTIONS.forEach(([a,b]) => {
+    const pa = lm(lmArr,a), pb = lm(lmArr,b);
+    const grad = ctx.createLinearGradient(pa.x,pa.y,pb.x,pb.y);
+    grad.addColorStop(0, `hsla(${hue},100%,75%,${alpha})`);
+    grad.addColorStop(1, `hsla(${(hue+60)%360},100%,75%,${alpha})`);
+    ctx.strokeStyle = grad; ctx.lineWidth = 2.5;
+    ctx.shadowColor = `hsla(${hue},100%,75%,0.8)`; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(pa.x,pa.y); ctx.lineTo(pb.x,pb.y); ctx.stroke();
+  });
+  [4,8,12,16,20].forEach(i => {
+    const p = lm(lmArr,i);
+    ctx.beginPath(); ctx.arc(p.x,p.y,5,0,Math.PI*2);
+    ctx.fillStyle = `hsla(${hue},100%,80%,${alpha})`;
+    ctx.shadowBlur = 18; ctx.fill();
+  });
+  ctx.restore();
+}
+
+// ── LIGHTNING ──
+function drawLightning(ctx, x1,y1,x2,y2, color) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  ctx.shadowColor = color; ctx.shadowBlur = 20;
+  const segs = 8;
+  let pts = [{x:x1,y:y1}];
+  for (let i=1; i<segs; i++) {
+    const t = i/segs;
+    pts.push({ x: x1+(x2-x1)*t + (Math.random()-0.5)*40,
+               y: y1+(y2-y1)*t + (Math.random()-0.5)*40 });
+  }
+  pts.push({x:x2,y:y2});
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  pts.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));
+  ctx.stroke();
+  // bright core
+  ctx.lineWidth = 0.5; ctx.strokeStyle = '#fff'; ctx.shadowBlur = 4;
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  pts.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── MANDALA ──
+let mandalaAngle = 0;
+function drawMandala(ctx, cx,cy, tips, color) {
+  mandalaAngle += 0.015;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(mandalaAngle);
+  const r = tips.reduce((acc,t) => acc + Math.hypot(t.x-cx,t.y-cy), 0) / tips.length;
+  for (let i=0; i<tips.length; i++) {
+    const ang = (i/tips.length)*Math.PI*2 + mandalaAngle;
+    const x = Math.cos(ang)*r, y = Math.sin(ang)*r;
+    const x2 = Math.cos(ang+Math.PI*2/tips.length)*r*0.7;
+    const y2 = Math.sin(ang+Math.PI*2/tips.length)*r*0.7;
+    ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.shadowColor = color; ctx.shadowBlur = 8;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(x,y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── HEART ──
+let heartPhase = 0;
+function drawHeart(ctx, cx, cy, size) {
+  heartPhase += 0.07;
+  const s = size * (1 + 0.05*Math.sin(heartPhase));
+  ctx.save();
+  ctx.translate(cx, cy);
+  const grad = ctx.createRadialGradient(0,-s*0.2,s*0.1, 0,0,s*1.1);
+  grad.addColorStop(0,'rgba(255,150,200,0.9)');
+  grad.addColorStop(0.5,'rgba(255,107,202,0.75)');
+  grad.addColorStop(1,'rgba(180,40,140,0)');
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = '#ff6bca';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = '#ff6bca'; ctx.shadowBlur = 40;
+  ctx.beginPath();
+  for (let t=0; t<=Math.PI*2; t+=0.05) {
+    const x = 16*Math.pow(Math.sin(t),3)*s/16;
+    const y = -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*s/16;
+    t===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // shine
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(-s*0.18,-s*0.35, s*0.12, s*0.06, -0.5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ── PEACE ──
+function drawPeace(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.strokeStyle = '#ff6bca'; ctx.lineWidth = 3;
+  ctx.shadowColor = '#ff6bca'; ctx.shadowBlur = 24;
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+  // vertical
+  ctx.beginPath(); ctx.moveTo(cx,cy-r); ctx.lineTo(cx,cy+r); ctx.stroke();
+  // diagonals
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx-r*Math.cos(Math.PI/6), cy+r*Math.sin(Math.PI/6)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+r*Math.cos(Math.PI/6), cy+r*Math.sin(Math.PI/6)); ctx.stroke();
+  ctx.restore();
+}
+
+// ── STAR BURST ──
+function drawStarBurst(ctx, cx, cy, r, t) {
+  ctx.save();
+  const pts = 12;
+  ctx.translate(cx,cy); ctx.rotate(t*0.05);
+  const grad = ctx.createRadialGradient(0,0,r*0.2,0,0,r*1.1);
+  grad.addColorStop(0,'rgba(107,181,255,0.9)');
+  grad.addColorStop(0.5,'rgba(255,107,202,0.6)');
+  grad.addColorStop(1,'rgba(3,2,10,0)');
+  ctx.fillStyle = grad;
+  ctx.shadowColor = '#6bb5ff'; ctx.shadowBlur = 40;
+  ctx.beginPath();
+  for (let i=0; i<pts*2; i++) {
+    const ang = (i/pts)*Math.PI;
+    const rr = i%2===0 ? r : r*0.4;
+    const x = Math.cos(ang)*rr, y = Math.sin(ang)*rr;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ── SPARKLES ──
+let sparkTimer = 0;
+function spawnSparkles(lmArr, color) {
+  sparkTimer++;
+  if (sparkTimer % 2 !== 0) return;
+  [8,12].forEach(i => {
+    const p = lm(lmArr,i);
+    if (Math.random()<0.5) spawnParticles(p.x,p.y,color,2);
+  });
+}
+
+// ── DRAW CANVAS REDRAW ──
+function redrawStrokes() {
+  dwCtx.clearRect(0,0,dwC.width,dwC.height);
+  drawStrokes.forEach(stroke => {
+    if (stroke.length < 2) return;
+    dwCtx.save();
+    dwCtx.lineCap = 'round'; dwCtx.lineJoin = 'round';
+    dwCtx.lineWidth = 4; dwCtx.strokeStyle = '#6bb5ff';
+    dwCtx.shadowColor = '#6bb5ff'; dwCtx.shadowBlur = 12;
+    dwCtx.beginPath(); dwCtx.moveTo(stroke[0].x, stroke[0].y);
+    stroke.slice(1).forEach(p=>dwCtx.lineTo(p.x,p.y));
+    dwCtx.stroke(); dwCtx.restore();
+  });
+}
+
+// ── SHAKE DETECT (devicemotion or simulation) ──
+let lastAccel = {x:0,y:0,z:0};
+let shakeCount = 0;
+window.addEventListener('devicemotion', e => {
+  const acc = e.accelerationIncludingGravity || {};
+  const dx=Math.abs((acc.x||0)-lastAccel.x);
+  const dy=Math.abs((acc.y||0)-lastAccel.y);
+  if (dx+dy > 18) shakeCount++;
+  lastAccel = {x:acc.x||0,y:acc.y||0,z:acc.z||0};
+  if (shakeCount > 6) {
+    shakeCount=0; shakeProgress=0;
+    if (mode==='write') {
+      dwCtx.clearRect(0,0,dwC.width,dwC.height);
+      drawStrokes=[];
+      showToast('🤙 Canvas Cleared!','#6bb5ff');
+    }
+  }
+});
+
+// ── WRITE MODE LOGIC ──
+function processWriteMode(lmArr) {
+  const indexTip = lmArr[8];
+  const middleTip = lmArr[12];
+  const wrist = lmArr[0];
+  const indexMid = lmArr[6];
+  const middleMid = lmArr[10];
+
+  // Index up: tip above mid joint by significant margin
+  const indexUp = indexTip.y < indexMid.y - 0.04;
+  // Middle down: tip close to wrist level
+  const middleDown = middleTip.y > middleMid.y - 0.02;
+
+  const drawing = indexUp && middleDown;
+
+  const sx = (1 - indexTip.x) * dwC.width; // mirrored
+  const sy = indexTip.y * dwC.height;
+
+  if (drawing) {
+    hudLabel.textContent = '✍ Drawing...';
+    if (!isDrawing) {
+      currentStroke = [];
+      drawStrokes.push(currentStroke);
+      isDrawing = true;
+    }
+    currentStroke.push({x:sx,y:sy});
+    redrawStrokes();
+    // trail sparkle
+    if (Math.random()<0.3) spawnParticles(sx,sy,'#6bb5ff',1);
+  } else {
+    if (isDrawing) { isDrawing = false; currentStroke = null; }
+    hudLabel.textContent = '☝ Lift finger to draw';
+  }
+
+  // Shake progress via hand velocity (simulate shake in desktop)
+  if (prevIndexPos) {
+    const vel = Math.abs(sx - prevIndexPos.x) + Math.abs(sy - prevIndexPos.y);
+    shakeProgress = Math.min(1, shakeProgress + (vel > 60 ? 0.15 : -0.05));
+    const dashLen = 150.8;
+    shakeCircle.style.strokeDashoffset = dashLen * (1-shakeProgress);
+    if (shakeProgress >= 1) {
+      shakeProgress = 0;
+      dwCtx.clearRect(0,0,dwC.width,dwC.height);
+      drawStrokes=[];
+      showToast('🤙 Canvas Cleared!','#6bb5ff');
+    }
+  }
+  prevIndexPos = {x:sx,y:sy};
+}
+
+// ── MAIN RENDER ──
+let t = 0;
+let starBurstT = 0;
+function render() {
+  t++;
+  const now = performance.now();
+  frameCount++;
+  if (now - lastFpsTime > 600) {
+    fps = Math.round(frameCount*1000/(now-lastFpsTime));
+    fpsEl.textContent = fps;
+    frameCount = 0; lastFpsTime = now;
+  }
+
+  // Matrix rain
+  drawMatrix();
+
+  // FX clear
+  fxCtx.clearRect(0,0,fxC.width,fxC.height);
+
+  if (!results || !results.multiHandLandmarks) {
+    handCountEl.textContent = '0';
+    hudLabel.textContent = 'No hands detected';
+    stopHum();
+    updateParticles(fxCtx);
+    updateRipples(fxCtx);
+    requestAnimationFrame(render); return;
+  }
+
+  const hands2 = results.multiHandLandmarks;
+  const n = hands2.length;
+  handCountEl.textContent = n;
+
+  if (mode === 'play') {
+    if (n === 0) { hudLabel.textContent = 'Show your hands!'; stopHum(); }
+
+    hands2.forEach((lmArr, hi) => {
+      const hue = (t*1.2 + hi*90) % 360;
+      const hColor = `hsl(${hue},100%,72%)`;
+      drawSkeleton(fxCtx, lmArr, hue);
+      spawnSparkles(lmArr, hColor);
+
+      // Pinch detection (thumb=4, index=8)
+      const thumbTip = lmArr[4], indexTip = lmArr[8];
+      const pd = normDist(thumbTip, indexTip);
+      const wasPinch = lastPinchState[hi];
+      const isPinch = pd < 0.055;
+      if (isPinch && !wasPinch) {
+        const px = (1-thumbTip.x)*fxC.width;
+        const py = thumbTip.y*fxC.height;
+        spawnRipple(px,py,hColor);
+        spawnParticles(px,py,hColor,16);
+        zapSound();
+        showToast('⚡ Pinch', '#7cffc4');
+      }
+      lastPinchState[hi] = isPinch;
+    });
+    hudLabel.textContent = n > 0 ? (n>1?'✌ Two hands detected':'✋ Hand detected') : 'Show your hands!';
+
+    // Two-hand interaction
+    if (n >= 2) {
+      startHum();
+      const h1 = hands2[0], h2 = hands2[1];
+      // gradient lines between fingertips
+      [4,8,12,16,20].forEach(i => {
+        const p1 = { x:(1-h1[i].x)*fxC.width, y:h1[i].y*fxC.height };
+        const p2 = { x:(1-h2[i].x)*fxC.width, y:h2[i].y*fxC.height };
+        const grad = fxCtx.createLinearGradient(p1.x,p1.y,p2.x,p2.y);
+        grad.addColorStop(0,'rgba(124,255,196,0.4)');
+        grad.addColorStop(1,'rgba(107,181,255,0.4)');
+        fxCtx.save();
+        fxCtx.strokeStyle = grad; fxCtx.lineWidth = 1.5;
+        fxCtx.shadowColor='#7cffc4'; fxCtx.shadowBlur=8;
+        fxCtx.beginPath();
+        fxCtx.moveTo(p1.x,p1.y); fxCtx.lineTo(p2.x,p2.y);
+        fxCtx.stroke(); fxCtx.restore();
+        // lightning if close
+        if (dist(p1,p2)<140) drawLightning(fxCtx,p1.x,p1.y,p2.x,p2.y,'#7cffc4');
+      });
+      // centroid mandala
+      const allTips = [...[4,8,12,16,20].map(i=>({x:(1-h1[i].x)*fxC.width,y:h1[i].y*fxC.height})),
+                       ...[4,8,12,16,20].map(i=>({x:(1-h2[i].x)*fxC.width,y:h2[i].y*fxC.height}))];
+      const cx = allTips.reduce((s,p)=>s+p.x,0)/allTips.length;
+      const cy = allTips.reduce((s,p)=>s+p.y,0)/allTips.length;
+      drawMandala(fxCtx,cx,cy,allTips,'rgba(124,255,196,0.5)');
+      // hum pitch
+      const handDist = normDist(h1[9],h2[9])*500;
+      setHumPitch(handDist);
+    } else {
+      stopHum();
+    }
+  }
+
+  else if (mode === 'shapes') {
+    if (n < 2) {
+      hudLabel.textContent = '✌ Show both hands';
+      hands2.forEach((lm,hi) => drawSkeleton(fxCtx,lm,(t*0.8+hi*120)%360,0.5));
+    } else {
+      const h1=hands2[0], h2=hands2[1];
+      hands2.forEach((lm,hi) => drawSkeleton(fxCtx,lm,(t*0.8+hi*120)%360,0.7));
+
+      const palmDist = normDist(h1[9],h2[9]);
+      const sp1 = fingerSpread(h1), sp2 = fingerSpread(h2);
+      const cx = fxC.width/2, cy = fxC.height/2;
+
+      shapeToastCooldown = Math.max(0, shapeToastCooldown-1);
+
+      // HEART: palms close + spread fingers
+      if (palmDist < 0.35 && sp1>0.09 && sp2>0.09) {
+        hudLabel.textContent = '♥ Heart';
+        drawHeart(fxCtx, cx, cy, Math.min(fxC.width,fxC.height)*0.22);
+        if (lastShapeToast!=='heart' && shapeToastCooldown===0) {
+          showToast('♥ Heart','#ff6bca'); popSound(520); lastShapeToast='heart'; shapeToastCooldown=80;
+        }
+      }
+      // STAR BURST: both fists
+      else if (sp1<0.09 && sp2<0.09) {
+        hudLabel.textContent = '💥 Star Burst';
+        starBurstT++;
+        drawStarBurst(fxCtx, cx, cy, Math.min(fxC.width,fxC.height)*0.28, starBurstT);
+        spawnParticles(cx,cy,'#6bb5ff',3);
+        if (lastShapeToast!=='starburst' && shapeToastCooldown===0) {
+          showToast('💥 Star Burst!','#6bb5ff'); popSound(200); lastShapeToast='starburst'; shapeToastCooldown=80;
+        }
+      }
+      // PEACE: one hand, check index+middle up, ring+pinky down
+      else {
+        const checkPeace = lmArr => {
+          const iTip=lmArr[8],mTip=lmArr[12],rTip=lmArr[16],pTip=lmArr[20],palm=lmArr[9];
+          const iUp = normDist(iTip,palm)>0.18;
+          const mUp = normDist(mTip,palm)>0.18;
+          const rDn = normDist(rTip,palm)<0.16;
+          const pDn = normDist(pTip,palm)<0.16;
+          return iUp && mUp && rDn && pDn;
+        };
+        const isPeace = hands2.some(checkPeace);
+        if (isPeace) {
+          hudLabel.textContent = '✌ Peace';
+          drawPeace(fxCtx, cx, cy, Math.min(fxC.width,fxC.height)*0.15);
+          if (lastShapeToast!=='peace' && shapeToastCooldown===0) {
+            showToast('✌ Peace','#ff6bca'); popSound(660); lastShapeToast='peace'; shapeToastCooldown=80;
+          }
+        } else {
+          hudLabel.textContent = '♥ Try: Heart, Peace, or Star';
+          lastShapeToast='';
+        }
+      }
+    }
+  }
+
+  else if (mode === 'write') {
+    if (n === 0) {
+      hudLabel.textContent = 'Show your hand to draw';
+      prevIndexPos = null;
+    } else {
+      processWriteMode(hands2[0]);
+      drawSkeleton(fxCtx, hands2[0], 200, 0.7);
+    }
+  }
+
+  updateParticles(fxCtx);
+  updateRipples(fxCtx);
+  requestAnimationFrame(render);
+}
+
+// ── MEDIAPIPE INIT ──
+async function initMediaPipe() {
+  $('loadingMsg').style.display = 'block';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    vid.srcObject = stream;
+    await new Promise(r => vid.onloadedmetadata = r);
+
+    const handsModel = new Hands({ locateFile: f =>
+      `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+    handsModel.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.65,
+      minTrackingConfidence: 0.55
+    });
+    handsModel.onResults(r => { results = r; });
+
+    const cam = new Camera(vid, {
+      onFrame: async () => { await handsModel.send({ image: vid }); },
+      width: 640, height: 480
+    });
+    cam.start();
+    $('loadingMsg').style.display = 'none';
+    requestAnimationFrame(render);
+  } catch(err) {
+    $('loadingMsg').textContent = '⚠ Camera access denied. Please allow camera.';
+    console.error(err);
+  }
+}
+
+// ── SPLASH ENTER ──
+$('enterBtn').addEventListener('click', () => {
+  $('splash').classList.add('hidden');
+  setTimeout(() => { $('splash').style.display='none'; }, 900);
+  // Set initial mode color
+  document.documentElement.style.setProperty('--mode-color', MODE_COLORS.play);
+  topStripe.style.background = MODE_COLORS.play;
+  topStripe.style.boxShadow = `0 0 12px ${MODE_COLORS.play}`;
+  helpPanel.innerHTML = MODE_HELP.play;
+  initMediaPipe();
+});
+
+// Touch on mobile: request devicemotion permission (iOS 13+)
+$('enterBtn').addEventListener('click', () => {
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    DeviceMotionEvent.requestPermission().catch(()=>{});
+  }
+});
+</script>
+</body>
+</html>
